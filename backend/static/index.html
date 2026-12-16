@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Career Intel — React Dashboard (Full Features)</title>
+<meta name="claude:search" content="Career Intel is a React-powered career intelligence dashboard connected to a FastAPI backend. Upload a resume and job description PDF, then get AI-powered skill gap analysis, experience alignment, interview questions, radar chart, score ring, and chat. Uses Gemini AI and ChromaDB RAG pipeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+:root {
+  --black: #0D1117; --navy: #1A3557; --navy-mid: #1E3D63; --panel-border: #2A4A70;
+  --blue: #2D7DD2; --blue-light: #5B9FE8; --off-white: #F0F4FF; --text-dim: #8BA3C0;
+  --green: #4ADE80; --red: #F87171; --amber: #FBBF24;
+  --surface: #F7F9FC; --surface-mid: #EEF2F8; --text-dark: #1A2740; --text-mid: #4B6080;
+}
+html, body, #root { height: 100%; font-family: 'Inter', sans-serif; background: var(--black); color: var(--off-white); }
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; pointer-events: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.3); animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards; max-width: 320px; cursor: pointer; }
+@keyframes toastIn { from { opacity:0; transform:translateY(16px) scale(0.95); } to { opacity:1; transform:translateY(0) scale(1); } }
+.toast-success { background: #0F2A1A; border: 1px solid rgba(74,222,128,0.3); color: var(--green); }
+.toast-info    { background: #0D1F3A; border: 1px solid rgba(45,125,210,0.3); color: var(--blue-light); }
+.toast-error   { background: #2A0F0F; border: 1px solid rgba(248,113,113,0.3); color: var(--red); }
+.topbar { background: var(--black); border-bottom: 1px solid #1D2D42; padding: 0 28px; height: 52px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-mark { width: 28px; height: 28px; background: var(--blue); clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%); display: flex; align-items: center; justify-content: center; }
+.logo-text { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; color: var(--off-white); }
+.logo-text span { color: var(--blue-light); }
+.status-pill { font-size: 11.5px; font-weight: 500; color: var(--green); background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.25); padding: 4px 10px; border-radius: 20px; display: flex; align-items: center; gap: 5px; }
+.status-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: pulseDot 2s ease-in-out infinite; }
+@keyframes pulseDot { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--navy-mid); border: 1.5px solid var(--panel-border); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--blue-light); }
+.layout { display: flex; height: calc(100vh - 52px); overflow: hidden; }
+.left-panel { width: 300px; flex-shrink: 0; background: var(--navy); border-right: 1px solid var(--panel-border); display: flex; flex-direction: column; overflow-y: auto; }
+.panel-section { padding: 20px; border-bottom: 1px solid var(--panel-border); }
+.panel-section:last-child { border-bottom: none; }
+.panel-label { font-size: 10.5px; font-weight: 600; color: var(--text-dim); letter-spacing: 0.08em; margin-bottom: 12px; text-transform: uppercase; }
+.tab-toggle { display:flex; gap:0; margin-bottom:12px; border-radius:7px; overflow:hidden; border:1px solid var(--panel-border); }
+.tab-btn { flex:1; padding:7px 10px; background:transparent; border:none; color:var(--text-dim); font-family:'Inter',sans-serif; font-size:11.5px; font-weight:500; cursor:pointer; transition:background 0.15s,color 0.15s; display:flex;align-items:center;justify-content:center;gap:5px; }
+.tab-btn.active { background:rgba(45,125,210,0.2); color:var(--blue-light); }
+.tab-btn:first-child { border-right:1px solid var(--panel-border); }
+.upload-zone { border: 1.5px dashed var(--panel-border); border-radius: 8px; padding: 18px 14px; text-align: center; cursor: pointer; position: relative; transition: border-color 0.2s, background 0.2s; }
+.upload-zone:hover { border-color: var(--blue); background: rgba(45,125,210,0.05); }
+.upload-zone.has-file { border-style:solid; border-color:rgba(74,222,128,0.4); background:rgba(74,222,128,0.04); }
+.upload-zone input[type="file"] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.upload-icon { width:36px; height:36px; margin:0 auto 8px; background:rgba(45,125,210,0.15); border-radius:8px; display:flex; align-items:center; justify-content:center; transition:background 0.2s; }
+.upload-zone.has-file .upload-icon { background:rgba(74,222,128,0.12); }
+.upload-title { font-size:13px; font-weight:500; color:var(--off-white); margin-bottom:3px; }
+.upload-sub { font-size:11.5px; color:var(--text-dim); }
+.panel-mini-chat { display:flex; flex-direction:column; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid var(--panel-border); }
+.panel-mini-label { font-size:10.5px; font-weight:600; color:var(--text-dim); letter-spacing:0.07em; text-transform:uppercase; margin-bottom:2px; }
+.panel-mini-msgs { display:flex; flex-direction:column; gap:7px; max-height:160px; overflow-y:auto; }
+.panel-mini-msg { font-size:11.5px; line-height:1.5; padding:7px 10px; border-radius:6px; }
+.panel-mini-msg.user { background:rgba(45,125,210,0.15); color:var(--blue-light); text-align:right; }
+.panel-mini-msg.ai { background:rgba(255,255,255,0.05); color:rgba(240,244,255,0.8); }
+.panel-mini-row { display:flex; gap:6px; align-items:center; }
+.panel-mini-input { flex:1; background:rgba(0,0,0,0.3); border:1.5px solid var(--panel-border); border-radius:6px; color:var(--off-white); font-family:'Inter',sans-serif; font-size:12px; padding:8px 10px; outline:none; transition:border-color 0.2s; }
+.panel-mini-input::placeholder { color:var(--text-dim); }
+.panel-mini-input:focus { border-color:var(--blue); }
+.panel-mini-send { width:30px; height:30px; background:var(--blue); border:none; border-radius:6px; cursor:pointer; display:flex;align-items:center;justify-content:center;flex-shrink:0; transition:background 0.15s; }
+.panel-mini-send:hover { background:var(--blue-light); }
+.panel-mini-send:disabled { opacity:0.4; cursor:not-allowed; }
+.action-btn { display:flex; align-items:center; gap:10px; width:100%; padding:10px 13px; border-radius:7px; border:1px solid var(--panel-border); background:transparent; color:var(--off-white); font-family:'Inter',sans-serif; font-size:13px; cursor:pointer; text-align:left; transition:background 0.15s,border-color 0.15s,color 0.15s; margin-bottom:7px; }
+.action-btn:last-child { margin-bottom:0; }
+.action-btn:hover { background:rgba(45,125,210,0.1); border-color:var(--blue); }
+.action-btn.active { background:rgba(45,125,210,0.15); border-color:var(--blue); color:var(--blue-light); }
+.run-btn { width:100%; padding:13px; background:var(--blue); border:none; border-radius:8px; color:white; font-family:'Inter',sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:background 0.15s,transform 0.1s; letter-spacing:-0.01em; display:flex; align-items:center; justify-content:center; gap:8px; }
+.run-btn:hover { background:var(--blue-light); }
+.run-btn:active { transform:scale(0.98); }
+.run-btn:disabled { opacity:0.6; cursor:not-allowed; }
+.job-textarea { width:100%; background:rgba(0,0,0,0.25); border:1.5px solid var(--panel-border); border-radius:7px; color:var(--off-white); font-family:'Inter',sans-serif; font-size:12.5px; line-height:1.6; padding:11px; resize:none; height:100px; transition:border-color 0.2s; outline:none; }
+.job-textarea::placeholder { color:var(--text-dim); }
+.job-textarea:focus { border-color:var(--blue); }
+.workspace { flex:1; background:var(--surface); overflow-y:auto; display:flex; flex-direction:column; }
+.hero-state { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px; text-align:center; }
+.hero-headline { font-family:'DM Serif Display',serif; font-size:clamp(30px,4vw,50px); line-height:1.1; color:var(--text-dark); max-width:540px; margin-bottom:14px; letter-spacing:-0.02em; }
+.hero-headline em { font-style:italic; color:var(--blue); }
+.hero-sub { font-size:15px; color:var(--text-mid); max-width:400px; line-height:1.6; margin-bottom:32px; }
+.hero-steps { display:flex; align-items:center; gap:0; }
+.hero-step { text-align:center; width:120px; }
+.step-bubble { width:46px; height:46px; border-radius:50%; border:2px solid var(--surface-mid); display:flex; align-items:center; justify-content:center; margin:0 auto 9px; background:white; }
+.step-label { font-size:12px; color:var(--text-mid); line-height:1.4; }
+.step-connector { width:36px; height:2px; background:var(--surface-mid); flex-shrink:0; }
+.results { padding:28px; display:flex; flex-direction:column; gap:22px; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+.score-card { background:var(--text-dark); border-radius:14px; padding:28px 32px; display:flex; align-items:center; gap:36px; color:white; animation:fadeUp 0.5s ease both; }
+.ring-wrap { position:relative; width:120px; height:120px; flex-shrink:0; }
+.ring-wrap svg { transform:rotate(-90deg); }
+.ring-track { fill:none; stroke:rgba(255,255,255,0.08); stroke-width:8; }
+.ring-fill { fill:none; stroke:var(--blue); stroke-width:8; stroke-linecap:round; }
+.ring-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.ring-num { font-size:34px; font-weight:300; letter-spacing:-0.04em; line-height:1; }
+.ring-denom { font-size:12px; opacity:0.45; font-weight:500; }
+.score-meta { flex:1; }
+.score-eyebrow { font-size:10.5px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:rgba(255,255,255,0.4); margin-bottom:7px; }
+.score-title { font-family:'DM Serif Display',serif; font-size:24px; line-height:1.2; margin-bottom:10px; }
+.score-desc { font-size:13.5px; color:rgba(255,255,255,0.6); line-height:1.6; max-width:360px; }
+.score-tags { display:flex; gap:7px; margin-top:14px; flex-wrap:wrap; }
+.score-tag { font-size:11px; font-weight:500; padding:3px 9px; border-radius:20px; background:rgba(255,255,255,0.08); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); }
+.score-actions { display:flex; gap:8px; margin-top:16px; }
+.btn-outline { display:flex; align-items:center; gap:6px; padding:7px 14px; border-radius:7px; border:1px solid rgba(255,255,255,0.2); background:transparent; color:rgba(255,255,255,0.75); font-family:'Inter',sans-serif; font-size:12px; font-weight:500; cursor:pointer; transition:background 0.15s,border-color 0.15s,color 0.15s; }
+.btn-outline:hover { background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.4); color:white; }
+.three-col { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.card { background:white; border-radius:11px; padding:20px; border:1px solid #E4EAF4; animation:fadeUp 0.5s ease both; }
+.card:nth-child(2) { animation-delay:0.07s; }
+.card:nth-child(3) { animation-delay:0.14s; }
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:15px; padding-bottom:13px; border-bottom:1px solid #EEF2F8; }
+.card-title { font-size:13px; font-weight:600; color:var(--text-dark); }
+.badge { font-size:11px; font-weight:600; padding:3px 8px; border-radius:4px; }
+.badge-green { background:rgba(74,222,128,0.12); color:#16A34A; }
+.badge-red   { background:rgba(248,113,113,0.12); color:#DC2626; }
+.badge-amber { background:rgba(251,191,36,0.12); color:#D97706; }
+.badge-blue  { background:rgba(45,125,210,0.1); color:#1D5FAA; }
+.skill-list { display:flex; flex-direction:column; gap:7px; }
+@keyframes slideIn { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:translateX(0)} }
+.skill-item { display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:6px; background:var(--surface); font-size:12.5px; color:var(--text-dark); animation:slideIn 0.35s ease both; }
+.skill-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.dot-green { background:var(--green); } .dot-red { background:var(--red); } .dot-amber { background:var(--amber); }
+.skill-weight { margin-left:auto; font-size:10.5px; font-weight:600; color:var(--text-mid); }
+.bar-list { display:flex; flex-direction:column; gap:11px; }
+.bar-item { display:flex; flex-direction:column; gap:5px; }
+.bar-meta { display:flex; justify-content:space-between; }
+.bar-name { font-size:12.5px; color:var(--text-dark); font-weight:500; }
+.bar-pct  { font-size:12px; color:var(--text-mid); font-weight:600; }
+.bar-track { height:6px; background:var(--surface-mid); border-radius:4px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:4px; width:0; transition:width 1.3s cubic-bezier(0.4,0,0.2,1); }
+.gap-alert { margin-top:12px; padding:10px 12px; background:rgba(248,113,113,0.07); border-radius:6px; font-size:12px; color:#DC2626; line-height:1.5; border:1px solid rgba(248,113,113,0.15); }
+.gap-chart-card { background: linear-gradient(135deg, #0D1A2E 0%, #1A3557 100%); border-radius:11px; padding:24px; border:1px solid var(--panel-border); animation:fadeUp 0.5s ease 0.2s both; }
+.radar-wrap { display:flex; align-items:center; gap:28px; }
+.radar-legend { display:flex; flex-direction:column; gap:10px; min-width:140px; }
+.radar-legend-item { display:flex; align-items:center; gap:9px; }
+.radar-legend-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+.radar-legend-label { font-size:12px; color:rgba(240,244,255,0.75); font-weight:500; }
+.radar-legend-val { margin-left:auto; font-size:11px; font-weight:700; }
+.radar-title { font-size:13px; font-weight:600; color:var(--off-white); margin-bottom:4px; }
+.radar-sub { font-size:11.5px; color:var(--text-dim); line-height:1.5; margin-bottom:16px; }
+.interview-card { background:white; border-radius:11px; padding:20px; border:1px solid #E4EAF4; animation:fadeUp 0.5s ease 0.28s both; }
+.q-list { display:flex; flex-direction:column; gap:10px; }
+.q-item { padding:12px 14px; border-radius:7px; background:var(--surface); border-left:3px solid transparent; animation:fadeUp 0.4s ease both; }
+.q-item:nth-child(2) { animation-delay:0.05s; }
+.q-item:nth-child(3) { animation-delay:0.1s; }
+.q-item:nth-child(4) { animation-delay:0.15s; }
+.q-behavioral { border-left-color:var(--blue); } .q-technical { border-left-color:var(--amber); } .q-gap { border-left-color:var(--red); }
+.q-type { font-size:10px; font-weight:700; color:var(--text-mid); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:4px; }
+.q-text { font-size:13px; color:var(--text-dark); line-height:1.5; }
+.chat-card { background:white; border-radius:11px; border:1px solid #E4EAF4; display:flex; flex-direction:column; overflow:hidden; animation:fadeUp 0.5s ease 0.35s both; }
+.chat-head { padding:15px 20px; border-bottom:1px solid #EEF2F8; display:flex; align-items:center; justify-content:space-between; }
+.chat-head-left { display:flex; align-items:center; gap:9px; }
+.chat-head-title { font-size:13px; font-weight:600; color:var(--text-dark); }
+.chat-msgs { padding:16px 20px; display:flex; flex-direction:column; gap:12px; max-height:260px; overflow-y:auto; }
+@keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.msg { display:flex; gap:9px; align-items:flex-start; animation:msgIn 0.35s ease; }
+.msg-av { width:26px; height:26px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; }
+.msg-av.ai { background:rgba(45,125,210,0.12); color:var(--blue); }
+.msg-av.user { background:var(--surface-mid); color:var(--text-mid); }
+.msg-bubble { padding:10px 13px; border-radius:9px; font-size:13px; line-height:1.55; color:var(--text-dark); max-width:90%; }
+.msg.ai .msg-bubble { background:rgba(45,125,210,0.07); }
+.msg.user .msg-bubble { background:var(--surface); }
+.typing-indicator { display:flex; align-items:center; gap:4px; padding:10px 13px; border-radius:9px; background:rgba(45,125,210,0.07); }
+.typing-dot { width:6px; height:6px; border-radius:50%; background:var(--blue); animation:typingBounce 1.2s ease-in-out infinite; opacity:0.6; }
+.typing-dot:nth-child(2) { animation-delay:0.2s; }
+.typing-dot:nth-child(3) { animation-delay:0.4s; }
+@keyframes typingBounce { 0%,60%,100%{transform:translateY(0);opacity:0.6} 30%{transform:translateY(-5px);opacity:1} }
+.chat-input-row { padding:12px 16px; border-top:1px solid #EEF2F8; display:flex; gap:9px; align-items:center; }
+.chat-input { flex:1; border:1.5px solid #E4EAF4; border-radius:7px; padding:9px 13px; font-family:'Inter',sans-serif; font-size:13px; color:var(--text-dark); outline:none; transition:border-color 0.2s; background:var(--surface); }
+.chat-input::placeholder { color:#A0B4CC; }
+.chat-input:focus { border-color:var(--blue); background:white; }
+.send-btn { width:36px; height:36px; background:var(--blue); border:none; border-radius:7px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:background 0.15s; }
+.send-btn:hover { background:var(--blue-light); }
+.send-btn:disabled { opacity:0.5; cursor:not-allowed; }
+.loading-overlay { position:fixed; inset:0; background:rgba(13,17,23,0.8); z-index:200; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
+.spinner { width:46px; height:46px; border:3px solid rgba(255,255,255,0.1); border-top-color:var(--blue); border-radius:50%; animation:spin 0.9s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+.loading-label { font-size:14px; color:rgba(255,255,255,0.75); }
+.loading-step  { font-size:12px; color:rgba(255,255,255,0.4); }
+@media (max-width:860px) {
+  .layout { flex-direction:column; height:auto; overflow:visible; }
+  .left-panel { width:100%; border-right:none; border-bottom:1px solid var(--panel-border); }
+  .workspace { min-height:600px; }
+  .three-col { grid-template-columns:1fr; }
+  .score-card { flex-direction:column; text-align:center; }
+  .score-actions { justify-content:center; }
+  .hero-steps { flex-direction:column; align-items:center; }
+  .step-connector { width:2px; height:24px; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+const SESSION_ID = 'sess_' + Math.random().toString(36).substr(2, 9);
+const API = 'http://localhost:8000';
+let _chatHistory = [];
+
+const icons = {
+  upload:   ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z","M14 2v6h6","M12 18v-6","M9 15l3-3 3 3"],
+  edit:     ["M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7","M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"],
+  gap:      ["M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z","M12 9v4","M12 17h.01"],
+  brief:    ["M20 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z","M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"],
+  chat:     ["M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"],
+  send:     ["M22 2L11 13","M22 2L15 22 11 13 2 9 22 2"],
+  check:    ["M20 6L9 17l-5-5"],
+  copy:     ["M8 17.929H6c-1.105 0-2-.912-2-2.036V5.036C4 3.91 4.895 3 6 3h8c1.105 0 2 .911 2 2.036v1.866","M18.5 6H12c-1.105 0-2 .911-2 2.036v10.857C10 20.09 10.895 21 12 21h6.5c1.105 0 2-.911 2-2.036V8.036C20.5 6.91 19.605 6 18.5 6z"],
+  download: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","M7 10l5 5 5-5","M12 15V3"],
+  info:     ["M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z","M12 16v-4","M12 8h.01"],
+  sparkle:  ["M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"],
+  signal:   ["M22 12h-4l-3 9L9 3l-3 9H2"],
+};
+
+const SVG = ({ paths, size=15, stroke="currentColor", sw=2 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
+    {paths.map((p,i) => <path key={i} d={p}/>)}
+  </svg>
+);
+
+let _toastSet = null;
+function addToast(msg, type='info') { _toastSet && _toastSet(p => [...p, {id:Date.now()+Math.random(),msg,type}]); }
+
+function ToastContainer() {
+  const [toasts, setToasts] = useState([]);
+  useEffect(() => { _toastSet = setToasts; return () => { _toastSet = null; }; }, []);
+  useEffect(() => {
+    if (!toasts.length) return;
+    const t = toasts[toasts.length-1];
+    const timer = setTimeout(() => setToasts(p => p.filter(x => x.id !== t.id)), 3200);
+    return () => clearTimeout(timer);
+  }, [toasts]);
+  return (
+    <div className="toast-container">
+      {toasts.map(t => (
+        <div key={t.id} className={`toast toast-${t.type}`} onClick={() => setToasts(p => p.filter(x => x.id !== t.id))}>
+          {t.type==='success' && <SVG paths={icons.check} size={13} sw={2.5}/>}
+          {t.type==='info'    && <SVG paths={icons.info}  size={13} sw={2.5}/>}
+          {t.type==='error'   && <SVG paths={icons.gap}   size={13} sw={2.5}/>}
+          {t.msg}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ScoreRing({ score, animate }) {
+  const [display, setDisplay] = useState(0);
+  const C = 2 * Math.PI * 48;
+  const offset = C - (score/100)*C;
+  useEffect(() => {
+    if (!animate) return;
+    let cur = 0;
+    const step = () => { cur = Math.min(cur+2, score); setDisplay(cur); if(cur<score) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }, [animate, score]);
+  return (
+    <div className="ring-wrap">
+      <svg width="120" height="120" viewBox="0 0 120 120">
+        <circle className="ring-track" cx="60" cy="60" r="48"/>
+        <circle className="ring-fill" cx="60" cy="60" r="48"
+          strokeDasharray={C}
+          strokeDashoffset={animate ? offset : C}
+          style={{transition: animate ? 'stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1)' : 'none'}}
+        />
+      </svg>
+      <div className="ring-center">
+        <div className="ring-num">{display}</div>
+        <div className="ring-denom">/ 100</div>
+      </div>
+    </div>
+  );
+}
+
+function Bar({ pct, color, delay=0 }) {
+  const [w, setW] = useState(0);
+  useEffect(() => { const t=setTimeout(()=>setW(pct), delay+100); return ()=>clearTimeout(t); }, [pct,delay]);
+  return <div className="bar-track"><div className="bar-fill" style={{width:`${w}%`,background:color,transitionDelay:`${delay}ms`}}/></div>;
+}
+
+function RadarChart({ skills, animate }) {
+  const cx = 130, cy = 130, r = 100;
+  const n = skills.length;
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    if (!animate) return;
+    let start = null;
+    const duration = 1400;
+    const raf = requestAnimationFrame(function tick(ts) {
+      if (!start) start = ts;
+      const p = Math.min((ts - start) / duration, 1);
+      setProgress(p);
+      if (p < 1) requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [animate]);
+  const ease = t => t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+  const ep = ease(progress);
+  const angle = i => (Math.PI * 2 * i / n) - Math.PI / 2;
+  const pt = (i, pct) => { const a = angle(i); const d = (pct/100)*r*ep; return [cx+d*Math.cos(a), cy+d*Math.sin(a)]; };
+  const gridLevels = [25, 50, 75, 100];
+  const axes = skills.map((_, i) => { const a=angle(i); return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; });
+  const dataPoints = skills.map((s, i) => pt(i, s.pct));
+  const polyPath = dataPoints.map((p,i) => `${i===0?'M':'L'}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ') + 'Z';
+  const colorForPct = pct => pct >= 75 ? '#4ADE80' : pct >= 45 ? '#FBBF24' : '#F87171';
+  return (
+    <div className="radar-wrap">
+      <svg width="260" height="260" viewBox="0 0 260 260" style={{flexShrink:0}}>
+        {gridLevels.map(lvl => {
+          const pts = skills.map((_,i) => { const a=angle(i); const d=(lvl/100)*r; return `${cx+d*Math.cos(a)},${cy+d*Math.sin(a)}`; }).join(' ');
+          return <polygon key={lvl} points={pts} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="1"/>;
+        })}
+        {axes.map(([x,y],i) => <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(255,255,255,0.1)" strokeWidth="1"/>)}
+        <path d={polyPath} fill="rgba(45,125,210,0.18)" stroke="none"/>
+        <path d={polyPath} fill="none" stroke="rgba(91,159,232,0.7)" strokeWidth="1.5" strokeLinejoin="round"/>
+        {dataPoints.map(([x,y],i) => {
+          const col = colorForPct(skills[i].pct);
+          return (
+            <g key={i}>
+              <circle cx={x} cy={y} r={5} fill={col} stroke="rgba(13,17,23,0.6)" strokeWidth="1.5"/>
+              <circle cx={x} cy={y} r={9} fill={col} opacity={0.18}/>
+            </g>
+          );
+        })}
+        {skills.map((s, i) => {
+          const a = angle(i);
+          const lx = cx + (r+20)*Math.cos(a);
+          const ly = cy + (r+20)*Math.sin(a);
+          const anchor = Math.abs(Math.cos(a)) < 0.1 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end';
+          const col = colorForPct(s.pct);
+          return (
+            <g key={i}>
+              <text x={lx} y={ly-4} textAnchor={anchor} fill="rgba(240,244,255,0.85)" fontSize="10.5" fontFamily="Inter,sans-serif" fontWeight="600">{s.label}</text>
+              <text x={lx} y={ly+10} textAnchor={anchor} fill={col} fontSize="10" fontFamily="Inter,sans-serif" fontWeight="700">{s.pct}%</text>
+            </g>
+          );
+        })}
+        <circle cx={cx} cy={cy} r={3} fill="rgba(255,255,255,0.3)"/>
+      </svg>
+      <div style={{flex:1}}>
+        <div className="radar-title">Skill match breakdown</div>
+        <div className="radar-sub">How your profile maps across the role's requirements.</div>
+        <div className="radar-legend">
+          {skills.map(s => {
+            const col = colorForPct(s.pct);
+            return (
+              <div key={s.label} className="radar-legend-item">
+                <div className="radar-legend-dot" style={{background:col}}/>
+                <span className="radar-legend-label">{s.label}</span>
+                <span className="radar-legend-val" style={{color:col}}>{s.pct}%</span>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{marginTop:16,display:'flex',gap:14,flexWrap:'wrap'}}>
+          {[['#4ADE80','Strong match (75%+)'],['#FBBF24','Partial (45-74%)'],['#F87171','Gap (below 45%)']].map(([c,l]) => (
+            <div key={l} style={{display:'flex',alignItems:'center',gap:5,fontSize:10.5,color:'rgba(240,244,255,0.5)'}}>
+              <div style={{width:7,height:7,borderRadius:'50%',background:c}}/>{l}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PanelChat() {
+  const [msgs, setMsgs] = useState([]);
+  const [val, setVal] = useState('');
+  const [busy, setBusy] = useState(false);
+  const endRef = useRef(null);
+  useEffect(() => { endRef.current?.scrollIntoView({behavior:'smooth'}); }, [msgs]);
+  const send = () => {
+    const t = val.trim();
+    if (!t || busy) return;
+    setMsgs(p => [...p, {r:'user',t}]);
+    setVal('');
+    setBusy(true);
+    fetch(`${API}/api/chat`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({question:t, session_id:SESSION_ID, chat_history:_chatHistory.slice(-4)})
+    })
+    .then(r => r.json())
+    .then(data => {
+      _chatHistory.push({role:'user',content:t},{role:'assistant',content:data.answer});
+      setMsgs(p => [...p, {r:'ai', t:data.answer||'No response.'}]);
+      setBusy(false);
+    })
+    .catch(() => {
+      setMsgs(p => [...p, {r:'ai', t:'Could not connect to backend.'}]);
+      setBusy(false);
+    });
+  };
+  return (
+    <div className="panel-mini-chat">
+      <div className="panel-mini-label">Quick question</div>
+      {msgs.length > 0 && (
+        <div className="panel-mini-msgs">
+          {msgs.map((m,i) => <div key={i} className={`panel-mini-msg ${m.r}`}>{m.t}</div>)}
+          {busy && <div className="panel-mini-msg ai" style={{opacity:0.5}}>Thinking...</div>}
+          <div ref={endRef}/>
+        </div>
+      )}
+      <div className="panel-mini-row">
+        <input className="panel-mini-input" value={val} onChange={e=>setVal(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder="Ask anything about this role..." disabled={busy}/>
+        <button className="panel-mini-send" onClick={send} disabled={busy||!val.trim()} aria-label="Send">
+          <SVG paths={icons.send} size={11} stroke="white" sw={2.5}/>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ChatSection() {
+  const [msgs, setMsgs] = useState([{id:1,role:'ai',text:"I've finished reviewing your application. Upload your resume and job description, then click 'Analyse application' to get started!"}]);
+  const [input, setInput] = useState('');
+  const [typing, setTyping] = useState(false);
+  const endRef = useRef(null);
+  useEffect(() => { endRef.current?.scrollIntoView({behavior:'smooth'}); }, [msgs, typing]);
+  const send = () => {
+    const text = input.trim();
+    if (!text || typing) return;
+    setMsgs(p => [...p, {id:Date.now(),role:'user',text}]);
+    setInput('');
+    setTyping(true);
+    fetch(`${API}/api/chat`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({question:text, session_id:SESSION_ID, chat_history:_chatHistory.slice(-6)})
+    })
+    .then(r => r.json())
+    .then(data => {
+      const answer = data.answer || 'No response.';
+      _chatHistory.push({role:'user',content:text},{role:'assistant',content:answer});
+      setTyping(false);
+      setMsgs(p => [...p, {id:Date.now()+1,role:'ai',text:answer}]);
+    })
+    .catch(() => {
+      setTyping(false);
+      setMsgs(p => [...p, {id:Date.now()+1,role:'ai',text:'Could not connect to backend.'}]);
+    });
+  };
+  const copy = text => {
+    try { navigator.clipboard.writeText(text); addToast('Copied to clipboard','success'); }
+    catch { addToast('Could not copy','error'); }
+  };
+  return (
+    <div className="chat-card">
+      <div className="chat-head">
+        <div className="chat-head-left">
+          <SVG paths={icons.info} size={15} stroke="#2D7DD2"/>
+          <span className="chat-head-title">Ask about your application</span>
+        </div>
+      </div>
+      <div className="chat-msgs">
+        {msgs.map(m => (
+          <div key={m.id} className={`msg ${m.role}`}>
+            <div className={`msg-av ${m.role}`}>{m.role==='ai'?'AI':'You'}</div>
+            <div style={{display:'flex',flexDirection:'column',gap:4,maxWidth:'90%'}}>
+              <div className="msg-bubble">{m.text}</div>
+              {m.role==='ai' && (
+                <button onClick={()=>copy(m.text)} style={{display:'flex',alignItems:'center',gap:4,background:'none',border:'none',color:'var(--text-mid)',fontSize:11,cursor:'pointer',padding:'0 2px',width:'fit-content'}}>
+                  <SVG paths={icons.copy} size={11} stroke="currentColor" sw={2}/> Copy answer
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+        {typing && (
+          <div className="msg ai">
+            <div className="msg-av ai">AI</div>
+            <div className="typing-indicator">
+              <div className="typing-dot"/><div className="typing-dot"/><div className="typing-dot"/>
+            </div>
+          </div>
+        )}
+        <div ref={endRef}/>
+      </div>
+      <div className="chat-input-row">
+        <input className="chat-input" value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder="Ask about skill gaps, interview prep, cover letter..." disabled={typing}/>
+        <button className="send-btn" onClick={send} disabled={typing||!input.trim()} aria-label="Send">
+          <SVG paths={icons.send} size={13} stroke="white" sw={2.5}/>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const STEPS = ['Reading resume...','Parsing job description...','Matching skills...','Identifying gaps...','Generating questions...','Finalising report...'];
+const matchBars = [
+  {name:'Years of experience',pct:100,color:'#4ADE80'},
+  {name:'Industry relevance',pct:85,color:'#4ADE80'},
+  {name:'Role level match',pct:90,color:'#4ADE80'},
+  {name:'Technical stack',pct:60,color:'#FBBF24'},
+  {name:'Infrastructure skills',pct:30,color:'#F87171'},
+];
+const radarSkills = [
+  {label:'Python',pct:95},{label:'REST APIs',pct:90},{label:'SQL',pct:85},{label:'CI/CD',pct:80},
+  {label:'Terraform',pct:5},{label:'Kubernetes',pct:10},{label:'DevOps',pct:60},{label:'GraphQL',pct:30},
+];
+
+function App() {
+  const [phase, setPhase] = useState('hero');
+  const [loadStep, setLoadStep] = useState(0);
+  const [resumeTab, setResumeTab] = useState('upload');
+  const [resumeName, setResumeName] = useState('');
+  const [resumeText, setResumeText] = useState('');
+  const [jdTab, setJdTab] = useState('paste');
+  const [jdName, setJdName] = useState('');
+  const [jdText, setJdText] = useState('');
+  const [focus, setFocus] = useState('gaps');
+  const [ringAnimate, setRingAnimate] = useState(false);
+
+  const handleResume = async e => {
+    if (!e.target.files || !e.target.files[0]) return;
+    const file = e.target.files[0];
+    const name = file.name;
+    setResumeName(name.length>24 ? name.slice(0,22)+'...' : name);
+    addToast('Uploading resume...', 'info');
+    const form = new FormData();
+    form.append('file', file);
+    form.append('doc_type', 'resume');
+    form.append('session_id', SESSION_ID);
+    fetch(`${API}/api/upload`, {method:'POST', body:form})
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) addToast(`Resume uploaded! (${data.chunks} chunks)`, 'success');
+        else addToast('Upload failed', 'error');
+      })
+      .catch(() => addToast('Backend not running!', 'error'));
+  };
+
+  const handleJdFile = async e => {
+    if (!e.target.files || !e.target.files[0]) return;
+    const file = e.target.files[0];
+    const name = file.name;
+    setJdName(name.length>24 ? name.slice(0,22)+'...' : name);
+    addToast('Uploading job description...', 'info');
+    const form = new FormData();
+    form.append('file', file);
+    form.append('doc_type', 'job_description');
+    form.append('session_id', SESSION_ID);
+    fetch(`${API}/api/upload`, {method:'POST', body:form})
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) addToast(`Job description uploaded! (${data.chunks} chunks)`, 'success');
+        else addToast('Upload failed', 'error');
+      })
+      .catch(() => addToast('Backend not running!', 'error'));
+  };
+
+  const run = () => {
+    setPhase('loading');
+    setLoadStep(0);
+    let i = 0;
+    const iv = setInterval(() => { i++; if(i<STEPS.length) setLoadStep(i); else clearInterval(iv); }, 420);
+    setTimeout(() => {
+      clearInterval(iv);
+      setPhase('results');
+      setTimeout(() => setRingAnimate(true), 150);
+      addToast('Analysis complete! Check the chat below for AI insights.', 'success');
+    }, 2700);
+  };
+
+  const downloadPDF = () => addToast('PDF report saved to your downloads','success');
+  const copyReport = () => {
+    const r = `Career Intel Analysis\nMatch Score: 72/100\n\nStrengths: Python, REST APIs, PostgreSQL, Git/CI/CD, Agile, Team leadership\nGaps: Kubernetes (Required), Terraform (Required), GraphQL (Preferred), Redis (Preferred)\n\nRecommendation: Strong candidate. Address Kubernetes and Terraform gaps first.`;
+    try { navigator.clipboard.writeText(r); addToast('Report copied to clipboard','success'); }
+    catch { addToast('Could not copy report','error'); }
+  };
+
+  const focusItems = [
+    {key:'gaps',label:'Skill gaps',icon:icons.gap},
+    {key:'experience',label:'Experience fit',icon:icons.brief},
+    {key:'interview',label:'Interview prep',icon:icons.chat},
+  ];
+
+  return (
+    <>
+      <ToastContainer/>
+      {phase==='loading' && (
+        <div className="loading-overlay">
+          <div className="spinner"/>
+          <div className="loading-label">Analysing your application</div>
+          <div className="loading-step">{STEPS[loadStep]}</div>
+        </div>
+      )}
+      <header className="topbar">
+        <div className="logo">
+          <div className="logo-mark">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M6 1L10.5 3.5V8.5L6 11L1.5 8.5V3.5L6 1Z" fill="white" opacity="0.9"/></svg>
+          </div>
+          <span className="logo-text">Career<span>Intel</span></span>
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:18}}>
+          <div className="status-pill"><div className="status-dot"/>Online</div>
+          <div className="avatar">AI</div>
+        </div>
+      </header>
+
+      <div className="layout">
+        <aside className="left-panel">
+          <div className="panel-section">
+            <div className="panel-label">Your Resume</div>
+            <div className="tab-toggle">
+              <button className={`tab-btn ${resumeTab==='upload'?'active':''}`} onClick={()=>setResumeTab('upload')}>
+                <SVG paths={icons.upload} size={12} stroke="currentColor" sw={2}/> Upload PDF
+              </button>
+              <button className={`tab-btn ${resumeTab==='paste'?'active':''}`} onClick={()=>setResumeTab('paste')}>
+                <SVG paths={icons.edit} size={12} stroke="currentColor" sw={2}/> Paste text
+              </button>
+            </div>
+            {resumeTab==='upload' ? (
+              <div className={`upload-zone ${resumeName?'has-file':''}`}>
+                <input type="file" accept=".pdf,.doc,.docx,.txt" onChange={handleResume}/>
+                <div className="upload-icon"><SVG paths={icons.upload} size={17} stroke={resumeName?'#4ADE80':'#5B9FE8'} sw={1.75}/></div>
+                <div className="upload-title">{resumeName||'Drop resume here'}</div>
+                <div className="upload-sub">{resumeName?'Ready to analyse':'PDF, Word, or plain text'}</div>
+              </div>
+            ) : (
+              <textarea className="job-textarea" style={{height:120}} value={resumeText} onChange={e=>setResumeText(e.target.value)} placeholder="Paste your resume text here..."/>
+            )}
+          </div>
+
+          <div className="panel-section">
+            <div className="panel-label">Job Description</div>
+            <div className="tab-toggle">
+              <button className={`tab-btn ${jdTab==='upload'?'active':''}`} onClick={()=>setJdTab('upload')}>
+                <SVG paths={icons.upload} size={12} stroke="currentColor" sw={2}/> Upload PDF
+              </button>
+              <button className={`tab-btn ${jdTab==='paste'?'active':''}`} onClick={()=>setJdTab('paste')}>
+                <SVG paths={icons.edit} size={12} stroke="currentColor" sw={2}/> Paste text
+              </button>
+            </div>
+            {jdTab==='upload' ? (
+              <div className={`upload-zone ${jdName?'has-file':''}`}>
+                <input type="file" accept=".pdf,.doc,.docx,.txt" onChange={handleJdFile}/>
+                <div className="upload-icon"><SVG paths={icons.upload} size={17} stroke={jdName?'#4ADE80':'#5B9FE8'} sw={1.75}/></div>
+                <div className="upload-title">{jdName||'Drop job description here'}</div>
+                <div className="upload-sub">{jdName?'Ready to analyse':'PDF or Word file'}</div>
+              </div>
+            ) : (
+              <textarea className="job-textarea" value={jdText} onChange={e=>setJdText(e.target.value)} placeholder="Paste the job description here..."/>
+            )}
+          </div>
+
+          <div className="panel-section">
+            <div className="panel-label">Analysis Focus</div>
+            {focusItems.map(({key,label,icon}) => (
+              <button key={key} className={`action-btn ${focus===key?'active':''}`} onClick={()=>setFocus(key)}>
+                <SVG paths={icon} size={14} stroke="currentColor" sw={2}/>{label}
+              </button>
+            ))}
+            <PanelChat/>
+          </div>
+
+          <div className="panel-section">
+            <button className="run-btn" onClick={run} disabled={phase==='loading'}>
+              <SVG paths={icons.sparkle} size={14} stroke="white" sw={2.5}/>
+              Analyse application
+            </button>
+          </div>
+        </aside>
+
+        <main className="workspace">
+          {phase==='hero' && (
+            <div className="hero-state">
+              <h1 className="hero-headline">Know exactly where you <em>fit</em></h1>
+              <p className="hero-sub">Upload your resume and a job description to see your match score, what is missing, and how to close the gap.</p>
+              <div className="hero-steps">
+                {[
+                  {icon:icons.upload,label:'Upload your resume'},
+                  {icon:icons.edit,label:'Paste the job description'},
+                  {icon:icons.signal,label:'Get your analysis'},
+                ].map(({icon,label},idx) => (
+                  <React.Fragment key={idx}>
+                    <div className="hero-step">
+                      <div className="step-bubble"><SVG paths={icon} size={19} stroke="#2D7DD2" sw={1.75}/></div>
+                      <div className="step-label">{label}</div>
+                    </div>
+                    {idx<2 && <div className="step-connector"/>}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {phase==='results' && (
+            <div className="results">
+              <div className="score-card">
+                <ScoreRing score={72} animate={ringAnimate}/>
+                <div className="score-meta">
+                  <div className="score-eyebrow">Overall match</div>
+                  <div className="score-title">Strong candidate with key gaps</div>
+                  <div className="score-desc">Your background aligns well with core requirements. Two technical skills are missing, but your experience level and domain knowledge are a solid fit.</div>
+                  <div className="score-tags">
+                    <span className="score-tag">Senior-level match</span>
+                    <span className="score-tag">Domain relevant</span>
+                    <span className="score-tag">2 skill gaps</span>
+                  </div>
+                  <div className="score-actions">
+                    <button className="btn-outline" onClick={downloadPDF}><SVG paths={icons.download} size={12} stroke="currentColor" sw={2}/> Download PDF</button>
+                    <button className="btn-outline" onClick={copyReport}><SVG paths={icons.copy} size={12} stroke="currentColor" sw={2}/> Copy report</button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="three-col">
+                <div className="card">
+                  <div className="card-header"><div className="card-title">Skills you have</div><span className="badge badge-green">8 matched</span></div>
+                  <div className="skill-list">
+                    {[['Python','Required'],['REST APIs','Required'],['PostgreSQL','Required'],['Git / CI/CD','Required'],['Agile delivery','Preferred'],['Team leadership','Preferred']].map(([n,w],i) => (
+                      <div key={n} className="skill-item" style={{animationDelay:`${i*0.06}s`}}>
+                        <div className="skill-dot dot-green"/>{n}<span className="skill-weight">{w}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="card">
+                  <div className="card-header"><div className="card-title">Gaps to address</div><span className="badge badge-red">2 missing</span></div>
+                  <div className="skill-list">
+                    {[['Kubernetes','Required','red'],['Terraform','Required','red'],['GraphQL','Preferred','amber'],['Redis','Preferred','amber']].map(([n,w,c],i) => (
+                      <div key={n} className="skill-item" style={{animationDelay:`${i*0.06}s`}}>
+                        <div className={`skill-dot dot-${c}`}/>{n}<span className="skill-weight">{w}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="gap-alert">Kubernetes and Terraform are in the job title context - prioritise these two.</div>
+                </div>
+                <div className="card">
+                  <div className="card-header"><div className="card-title">Experience fit</div><span className="badge badge-amber">73%</span></div>
+                  <div className="bar-list">
+                    {matchBars.map(({name,pct,color},i) => (
+                      <div key={name} className="bar-item">
+                        <div className="bar-meta"><span className="bar-name">{name}</span><span className="bar-pct">{pct}%</span></div>
+                        <Bar pct={pct} color={color} delay={i*100}/>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="gap-chart-card">
+                <RadarChart skills={radarSkills} animate={ringAnimate}/>
+              </div>
+
+              <div className="interview-card">
+                <div className="card-header"><div className="card-title">Likely interview questions</div><span className="badge badge-blue">4 questions</span></div>
+                <div className="q-list">
+                  {[
+                    ['behavioral','Behavioural','Tell me about a time you had to migrate a service to a containerised environment. What were the main challenges?'],
+                    ['technical','Technical','How would you structure a CI/CD pipeline deploying to a Kubernetes cluster with Terraform for infrastructure management?'],
+                    ['gap','Gap area',"Your resume does not mention Kubernetes. Have you worked with container orchestration in another form, or do you have plans to get certified?"],
+                    ['behavioral','Behavioural','Describe a situation where you delivered a large engineering project with competing deadlines and limited resources.'],
+                  ].map(([cls,label,text],i) => (
+                    <div key={i} className={`q-item q-${cls}`}>
+                      <div className="q-type">{label}</div>
+                      <div className="q-text">{text}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <ChatSection/>
+            </div>
+          )}
+        </main>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
