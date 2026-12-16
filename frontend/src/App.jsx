@@ -112,7 +112,7 @@ export default function App() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
           <div className="status-pill"><div className="status-dot" />Online</div>
-          <div className="avatar">JK</div>
+          <div className="avatar">NS</div>
         </div>
       </header>
       <div className="layout">

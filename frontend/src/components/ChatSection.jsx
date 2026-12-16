@@ -57,7 +57,7 @@ export default function ChatSection() {
       <div className="chat-msgs">
         {msgs.map(m => (
           <div key={m.id} className={`msg ${m.role}`}>
-            <div className={`msg-av ${m.role}`}>{m.role === 'ai' ? 'AI' : 'JK'}</div>
+            <div className={`msg-av ${m.role}`}>{m.role === 'ai' ? 'AI' : 'NS'}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: '90%' }}>
               <div className="msg-bubble">{m.text}</div>
               {m.role === 'ai' && (
