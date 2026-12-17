@@ -1,12 +1,12 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import { SVG, icons } from '../icons';
-import { SESSION_ID, API } from '../App';
+import { addToast } from '../toast';
+import { askBackend } from '../chatApi';
 
 export default function PanelChat() {
   const [msgs, setMsgs] = useState([]);
   const [val, setVal] = useState('');
   const [busy, setBusy] = useState(false);
-  const [history, setHistory] = useState([]);
   const endRef = useRef(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs]);
@@ -14,28 +14,18 @@ export default function PanelChat() {
   const send = async () => {
     const t = val.trim();
     if (!t || busy) return;
+    const history = msgs.map(m => ({ role: m.r === 'ai' ? 'assistant' : 'user', content: m.t }));
     setMsgs(p => [...p, { r: 'user', t }]);
     setVal('');
     setBusy(true);
-    const newHistory = [...history, { role: 'user', content: t }];
     try {
-      const res = await fetch(`${API}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: t,
-          session_id: SESSION_ID,
-          history: history,
-        }),
-      });
-      const data = await res.json();
-      const answer = data.answer || 'Sorry, no response.';
+      const answer = await askBackend(t, history);
       setMsgs(p => [...p, { r: 'ai', t: answer }]);
-      setHistory([...newHistory, { role: 'assistant', content: answer }]);
-    } catch {
-      setMsgs(p => [...p, { r: 'ai', t: '❌ Backend not running. Start it on port 8000.' }]);
+    } catch (err) {
+      addToast(`Chat failed: ${err.message}`, 'error');
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   return (

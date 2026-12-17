@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from app.api.upload import router as upload_router
 from app.api.chat import router as chat_router
-
+from app.api.analyze import router as analyze_router
 app = FastAPI(title="Career Intelligence Assistant")
 
 app.add_middleware(
@@ -16,6 +16,7 @@ app.add_middleware(
 
 app.include_router(upload_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
+app.include_router(analyze_router, prefix="/api")
 
 @app.get("/health")
 def health():

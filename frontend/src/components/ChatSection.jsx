@@ -1,16 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { SVG, icons } from '../icons';
 import { addToast } from '../toast';
-import { SESSION_ID, API } from '../App';
+import { askBackend } from '../chatApi';
 
 export default function ChatSection() {
   const [msgs, setMsgs] = useState([{
     id: 1, role: 'ai',
-    text: "I've finished reviewing your application. Your strongest assets are your Python experience and team leadership history. Want me to suggest how to frame the Kubernetes gap in a cover letter?"
+    text: 'Ask me anything about your resume and this job description. I answer only from the two documents you gave me.'
   }]);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
-  const [history, setHistory] = useState([]);
   const endRef = useRef(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs, typing]);
@@ -18,28 +17,17 @@ export default function ChatSection() {
   const send = async () => {
     const text = input.trim();
     if (!text || typing) return;
+    const history = msgs.slice(1).map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.text }));
     setMsgs(p => [...p, { id: Date.now(), role: 'user', text }]);
     setInput('');
     setTyping(true);
-    const newHistory = [...history, { role: 'user', content: text }];
     try {
-      const res = await fetch(`${API}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: text,
-          session_id: SESSION_ID,
-          history: history,
-        }),
-      });
-      const data = await res.json();
-      const answer = data.answer || 'Sorry, no response.';
-      setTyping(false);
+      const answer = await askBackend(text, history);
       setMsgs(p => [...p, { id: Date.now() + 1, role: 'ai', text: answer }]);
-      setHistory([...newHistory, { role: 'assistant', content: answer }]);
-    } catch {
+    } catch (err) {
+      addToast(`Chat failed: ${err.message}`, 'error');
+    } finally {
       setTyping(false);
-      setMsgs(p => [...p, { id: Date.now() + 1, role: 'ai', text: '❌ Backend not running. Start it on port 8000.' }]);
     }
   };
 
@@ -60,7 +48,7 @@ export default function ChatSection() {
             <div className={`msg-av ${m.role}`}>{m.role === 'ai' ? 'AI' : 'NS'}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: '90%' }}>
               <div className="msg-bubble">{m.text}</div>
-              {m.role === 'ai' && (
+              {m.role === 'ai' && m.id !== 1 && (
                 <button className="copy-btn" onClick={() => copy(m.text)}>
                   <SVG paths={icons.copy} size={11} stroke="currentColor" sw={2} />
                   Copy answer

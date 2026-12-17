@@ -1,0 +1,5 @@
+﻿// One id per page load: the backend keeps your documents under this id.
+export const SESSION_ID = 'sess_' + Math.random().toString(36).slice(2, 11);
+
+// Local backend by default. For the online version set REACT_APP_API_URL.
+export const API = process.env.REACT_APP_API_URL || 'http://localhost:8000';
