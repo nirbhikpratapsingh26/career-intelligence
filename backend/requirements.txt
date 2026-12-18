@@ -6,3 +6,4 @@ pydantic-settings
 requests
 PyMuPDF
 python-docx
+uvicorn
