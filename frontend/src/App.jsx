@@ -6,7 +6,7 @@ import Bar from './components/Bar';
 import RadarChart from './components/RadarChart';
 import PanelChat from './components/PanelChat';
 import ChatSection from './components/ChatSection';
-import { SESSION_ID, API } from './session';
+import { SESSION_ID, API, DOCS } from './session';
 
 
 const short = n => (n.length > 24 ? n.slice(0, 22) + '…' : n);
@@ -88,6 +88,7 @@ export default function App() {
       data = await postForm('/api/upload-text', form);
     }
     indexed.current[docType] = sig;
+    DOCS[docType] = (data && data.text) || '';
     return data;
   };
 
@@ -134,6 +135,8 @@ export default function App() {
       setLoadLabel('AI is comparing both documents (10–30 s)…');
       const form = new FormData();
       form.append('session_id', SESSION_ID);
+      form.append('resume_text', DOCS.resume);
+      form.append('jd_text', DOCS.job_description);
       const data = await postForm('/api/analyze', form);
       if (data.error) throw new Error(data.error);
       setAnalysisData(data);

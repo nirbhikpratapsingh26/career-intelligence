@@ -1,6 +1,5 @@
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
-from app.services.document_processor import extract_text, split_into_chunks
-from app.services.vector_store import save_chunks
+from app.services.doc_text import extract_text, split_chunks
 
 router = APIRouter()
 
@@ -14,11 +13,13 @@ def _check_type(doc_type: str):
         )
 
 
+# Nothing is stored on the server: the text goes back to the page, and the page
+# sends it again with every analyze / chat request (works on Vercel serverless).
 @router.post("/upload")
 async def upload(
     file: UploadFile = File(...),
     doc_type: str = Form(...),
-    session_id: str = Form(...),
+    session_id: str = Form(""),
 ):
     _check_type(doc_type)
     file_bytes = await file.read()
@@ -26,6 +27,8 @@ async def upload(
         text = extract_text(file_bytes, file.filename)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=400, detail="Could not read this file")
 
     if not text.strip():
         raise HTTPException(
@@ -33,15 +36,13 @@ async def upload(
             detail="No text found in file (a scanned PDF has no text layer)",
         )
 
-    chunks = split_into_chunks(text)
-    save_chunks(session_id, chunks, doc_type, file.filename)
-
     return {
         "success": True,
         "filename": file.filename,
-        "chunks": len(chunks),
+        "chunks": len(split_chunks(text)),
         "chars": len(text),
         "doc_type": doc_type,
+        "text": text,
     }
 
 
@@ -49,20 +50,18 @@ async def upload(
 async def upload_text(
     text: str = Form(...),
     doc_type: str = Form(...),
-    session_id: str = Form(...),
+    session_id: str = Form(""),
 ):
     """Used when the person pastes text instead of uploading a file."""
     _check_type(doc_type)
     if len(text.strip()) < 50:
         raise HTTPException(status_code=400, detail="Pasted text is too short")
 
-    chunks = split_into_chunks(text)
-    save_chunks(session_id, chunks, doc_type, "pasted text")
-
     return {
         "success": True,
         "filename": "pasted text",
-        "chunks": len(chunks),
+        "chunks": len(split_chunks(text)),
         "chars": len(text),
         "doc_type": doc_type,
+        "text": text,
     }

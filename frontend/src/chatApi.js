@@ -1,4 +1,4 @@
-﻿import { API, SESSION_ID } from './session';
+import { API, SESSION_ID, DOCS } from './session';
 
 // Real call to the backend. Throws a readable Error on any failure.
 export async function askBackend(question, history) {
@@ -7,7 +7,7 @@ export async function askBackend(question, history) {
     res = await fetch(`${API}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, session_id: SESSION_ID, history }),
+      body: JSON.stringify({ question, session_id: SESSION_ID, history, resume_text: DOCS.resume, jd_text: DOCS.job_description }),
     });
   } catch {
     throw new Error(`cannot reach the backend at ${API}`);

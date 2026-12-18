@@ -1,17 +1,16 @@
 from fastapi import APIRouter, Form
-from app.services.vector_store import get_document_text
 from app.services.llm_service import analyze_match
 
 router = APIRouter()
 
 
-# plain "def" on purpose: FastAPI runs it in a worker thread, so the slow
-# AI call does not freeze uploads and chat for other requests
+# plain "def" on purpose: FastAPI runs it in a worker thread
 @router.post("/analyze")
-def analyze_documents(session_id: str = Form(...)):
-    resume_text = get_document_text(session_id, "resume")
-    jd_text = get_document_text(session_id, "job_description")
-
+def analyze_documents(
+    resume_text: str = Form(""),
+    jd_text: str = Form(""),
+    session_id: str = Form(""),
+):
     missing = []
     if not resume_text.strip():
         missing.append("resume")
